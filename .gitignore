@@ -1,0 +1,13 @@
+# Local compiler & temporary build workspace
+_work/
+tools
+tools/
+*.info
+*.zip
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
