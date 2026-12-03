@@ -748,17 +748,17 @@ def build_watch_04():
         f_ln = ImageFont.truetype(FONT_MENLO, 17)
         f_code = ImageFont.truetype(FONT_MENLO, 18)
 
-        # Active tab flush all the way to left edge (X=0), text indented safely at X=74 for R=101 corner!
+        # Active tab flush all the way to left edge (X=0), text closer to left (X=48) & sleeker width (246 px)!
         draw.rectangle([0, 0, W, 58], fill=tab_bar)
         if not aod:
-            draw.rectangle([0, 14, 294, 58], fill=bg)
-            draw.rectangle([0, 14, 294, 18], fill="#61C8FF")
-            draw.line([(294, 14), (294, 58)], fill="#2D333E", width=2)
-            draw.line([(294, 57), (W, 57)], fill="#2D333E", width=1)
+            draw.rectangle([0, 14, 246, 58], fill=bg)
+            draw.rectangle([0, 14, 246, 18], fill="#61C8FF")
+            draw.line([(246, 14), (246, 58)], fill="#2D333E", width=2)
+            draw.line([(246, 57), (W, 57)], fill="#2D333E", width=1)
         else:
             draw.line([(0, 57), (W, 57)], fill="#242A32", width=1)
-            draw.line([(294, 14), (294, 57)], fill="#242A32", width=1)
-        draw.text((74, 27), "watchface.json   ×", fill="#E6EDF3" if not aod else "#8B949E", font=f_tab)
+            draw.line([(246, 14), (246, 57)], fill="#242A32", width=1)
+        draw.text((48, 27), "watchface.json  ×", fill="#E6EDF3" if not aod else "#8B949E", font=f_tab)
 
         # Static JSON template lines (leave exact character-aligned slots for dynamic widgets!)
         # Menlo size 18 has exact monospace advance = 11 px per character!
@@ -1308,17 +1308,21 @@ def generate_screenshots(results):
     f_s = ImageFont.truetype(FONT_HELVETICA, 15)
     f_pill = ImageFont.truetype(FONT_HELVETICA, 15)
 
-    # 1. Hero Showcase (all 6 Normal faces in one sleek horizontal banner!)
+    # 1. Hero Showcase (all 12 Normal faces in a sleek 2x6 banner!)
     pad = 24
-    cw = 6 * W + 7 * pad
-    ch = 148 + H + 76
+    cols_h = 6
+    rows_h = (len(results) + cols_h - 1) // cols_h
+    row_stride = H + 92
+    cw = cols_h * W + (cols_h + 1) * pad
+    ch = 152 + rows_h * row_stride + 12
     hero = Image.new("RGBA", (cw, ch), BG)
     dh = ImageDraw.Draw(hero)
-    dh.text((pad, 26), "XIAOMI REDMI WATCH 6 (432 × 514 px)  •  6 CUSTOM WATCH FACES PACK", fill="#FFFFFF", font=ImageFont.truetype(FONT_HELVETICA, 54))
-    dh.text((pad, 92), "6 Independent .face Binaries (Normal + AOD)  •  Unique IDs 167220001–167220006  •  Touch Shortcuts & 0–100% Battery", fill="#79C0FF", font=ImageFont.truetype(FONT_HELVETICA, 27))
+    dh.text((pad, 26), f"XIAOMI REDMI WATCH 6 (432 × 514 px • R=101)  •  {len(results)} CUSTOM WATCH FACES PACK", fill="#FFFFFF", font=ImageFont.truetype(FONT_HELVETICA, 50))
+    dh.text((pad, 92), f"{len(results)} Independent .face Binaries (Normal + AOD)  •  Unique IDs 167220001–167220012  •  HyperOS DeviceType 565", fill="#79C0FF", font=ImageFont.truetype(FONT_HELVETICA, 27))
     for i, item in enumerate(results):
-        x = pad + i * (W + pad)
-        y = 148
+        r_i, c_i = divmod(i, cols_h)
+        x = pad + c_i * (W + pad)
+        y = 152 + r_i * row_stride
         dh.rounded_rectangle([x - 3, y - 3, x + W + 3, y + H + 3], radius=SCREEN_RADIUS + 3, fill="#000000", outline="#30363D", width=3)
         hero.alpha_composite(item["norm"], (x, y))
         dh.text((x + 8, y + H + 12), item["short"], fill="#FFFFFF", font=ImageFont.truetype(FONT_HELVETICA, 22))
@@ -1374,27 +1378,51 @@ def generate_screenshots(results):
 
     make_board(results[0:3], "board_01_to_03.png", "REDMI WATCH 6 PACK — WATCH FACES #01 TO #03")
     make_board(results[3:6], "board_04_to_06.png", "REDMI WATCH 6 PACK — WATCH FACES #04 TO #06")
+    make_board(results[6:9], "board_07_to_09.png", "REDMI WATCH 6 PACK — WATCH FACES #07 TO #09")
+    make_board(results[9:12], "board_10_to_12.png", "REDMI WATCH 6 PACK — WATCH FACES #10 TO #12")
     print("All GitHub screenshots saved cleanly to screenshots/")
 
 
 def main():
+    import pack2_builders
+
+    helpers = {
+        "prep_work_dirs": prep_work_dirs,
+        "compile_face": compile_face,
+        "clip_rounded": clip_rounded,
+        "draw_centered_text": draw_centered_text,
+        "make_text_glyph": make_text_glyph,
+    }
+
     p1n, p1a = build_watch_01()
     p2n, p2a = build_watch_02()
     p3n, p3a = build_watch_03()
     p4n, p4a = build_watch_04()
     p5n, p5a = build_watch_05()
     p6n, p6a = build_watch_06()
+    p7n, p7a = pack2_builders.build_watch_07(helpers)
+    p8n, p8a = pack2_builders.build_watch_08(helpers)
+    p9n, p9a = pack2_builders.build_watch_09(helpers)
+    p10n, p10a = pack2_builders.build_watch_10(helpers)
+    p11n, p11a = pack2_builders.build_watch_11(helpers)
+    p12n, p12a = pack2_builders.build_watch_12(helpers)
 
     results = [
         {"title": "#01 Analog Luminous", "short": "#01 Analog Luminous", "fname": "01_analog_luminous.face", "fid": "167220001", "sub": "Circular dial • 12 triangle & 3/6/9 pills • Battery % green / red <10% • No sec in AOD", "shot": "wf_01_analog_luminous.png", "norm": p1n, "aod": p1a},
-        {"title": "#02 Casio F-91W Full", "short": "#02 Casio F-91W Full", "fname": "02_casio_f91w_fullscreen.face", "fid": "167220002", "sub": "Edge-to-edge rounded Casio bezel • 0–100% battery • Touch shortcuts", "shot": "wf_02_casio_f91w_fullscreen.png", "norm": p2n, "aod": p2a},
+        {"title": "#02 Casio F-91W Full", "short": "#02 Casio F-91W Full", "fname": "02_casio_f91w_fullscreen.face", "fid": "167220002", "sub": "Edge-to-edge R=101 Casio bezel • 0–100% battery • Touch shortcuts", "shot": "wf_02_casio_f91w_fullscreen.png", "norm": p2n, "aod": p2a},
         {"title": "#03 BIOS Setup Utility", "short": "#03 BIOS Setup", "fname": "03_bios_setup_utility.face", "fid": "167220003", "sub": "Celsius (°C) • 4 touch zones (Apps/Settings/Flashlight/Alarm) • Green/Yellow AOD", "shot": "wf_03_bios_setup_utility.png", "norm": p3n, "aod": p3a},
-        {"title": "#04 Code Editor JSON", "short": "#04 Code JSON", "fname": "04_code_editor_json.face", "fid": "167220004", "sub": "Full-left tab • Live telemetry + sleep score • Pure black AMOLED AOD", "shot": "wf_04_code_editor_json.png", "norm": p4n, "aod": p4a},
+        {"title": "#04 Code Editor JSON", "short": "#04 Code JSON", "fname": "04_code_editor_json.face", "fid": "167220004", "sub": "Compact full-left tab • Live telemetry + sleep score • Pure black AMOLED AOD", "shot": "wf_04_code_editor_json.png", "norm": p4n, "aod": p4a},
         {"title": "#05 Apple Minimal HD", "short": "#05 Apple HD", "fname": "05_apple_minimal_hd.face", "fid": "167220005", "sub": "HD vector Apple logo • SF Pro Bold • Red battery % shown ONLY <10%", "shot": "wf_05_apple_minimal_hd.png", "norm": p5n, "aod": p5a},
         {"title": "#06 Casio World B&W", "short": "#06 Casio World", "fname": "06_casio_world_time_bw.face", "fid": "167220006", "sub": "24h Madrid UTC+1 dot-matrix night map • Alarms • Date/Bat/Steps/BPM", "shot": "wf_06_casio_world_time_bw.png", "norm": p6n, "aod": p6a},
+        {"title": "#07 Audi TT Tachometer", "short": "#07 Audi TT", "fname": "07_audi_tt_tachometer.face", "fid": "167220007", "sub": "Red hour/min & white sweep sec • TT + Battery % + Date (dd-mm-yyyy)", "shot": "wf_07_audi_tt_tachometer.png", "norm": p7n, "aod": p7a},
+        {"title": "#08 HAL 9000", "short": "#08 HAL 9000", "fname": "08_hal_9000.face", "fid": "167220008", "sub": "24h day/night red eye • AOD [HAL][HHMM] -> Awake intense eye + [HAL][9000]", "shot": "wf_08_hal_9000.png", "norm": p8n, "aod": p8a},
+        {"title": "#09 Energy Star BIOS", "short": "#09 Energy Star", "fname": "09_energy_star_bios.face", "fid": "167220009", "sub": "Award Energy Star logo top-right • Compact AOD -> Full live BIOS POST awake", "shot": "wf_09_energy_star_bios.png", "norm": p9n, "aod": p9a},
+        {"title": "#10 AMI BIOS", "short": "#10 AMI BIOS", "fname": "10_ami_bios.face", "fid": "167220010", "sub": "Official American Megatrends logo top-left • Compact AOD -> Full AMI POST awake", "shot": "wf_10_ami_bios.png", "norm": p10n, "aod": p10a},
+        {"title": "#11 Terminator / Cyberdyne", "short": "#11 Terminator", "fname": "11_terminator_cyberdyne.face", "fid": "167220011", "sub": "Terminator Real NFI font • AOD half-T800 + T800 -> Awake full + Cyberdyne", "shot": "wf_11_terminator_cyberdyne.png", "norm": p11n, "aod": p11a},
+        {"title": "#12 Aperture Laboratories", "short": "#12 Aperture Labs", "fname": "12_aperture_laboratories.face", "fid": "167220012", "sub": "Portal Blue/Orange rhomboid perimeter rings • AOD logo -> Awake Test Subject", "shot": "wf_12_aperture_laboratories.png", "norm": p12n, "aod": p12a},
     ]
     generate_screenshots(results)
-    print("\nALL 6 WATCH FACES COMPILED AND VERIFIED SUCCESSFULLY!")
+    print("\nALL 12 WATCH FACES COMPILED AND VERIFIED SUCCESSFULLY!")
 
 
 if __name__ == "__main__":
