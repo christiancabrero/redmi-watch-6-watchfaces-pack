@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 import resvg_py
 
 W, H = 432, 514
-CORNER_RADIUS = 56  # Clean rounded mask for previews & visuals
+SCREEN_RADIUS = 101  # Exact physical Redmi Watch 6 AMOLED screen corner radius (432x514)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
@@ -80,7 +80,7 @@ def render_svg(svg_str):
     return Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_str))).convert("RGBA")
 
 
-def clip_rounded(im, radius=48):
+def clip_rounded(im, radius=SCREEN_RADIUS):
     sw, sh = im.size[0] * 2, im.size[1] * 2
     mask = Image.new("L", (sw, sh), 0)
     d = ImageDraw.Draw(mask)
@@ -373,7 +373,7 @@ def build_watch_01():
         if not aod:
             paste_rotated(prev, im_s, srx, sry, 216.0)  # :36
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return (hrx, hry, mrx, mry, srx, sry), prev_r
 
@@ -439,13 +439,13 @@ def build_watch_02():
         lcd_fill = "#DFE4DD" if not aod else "#000000"
         digit_col = "#181D14" if not aod else "#FFFFFF"
 
-        # Edge-to-edge rounded borders hugging Redmi Watch 6 border-radius
-        draw.rounded_rectangle([10, 10, W - 11, H - 11], radius=55, outline=blue, width=8)
-        draw.rounded_rectangle([23, 23, W - 24, H - 24], radius=44, outline=white, width=2)
+        # Edge-to-edge rounded borders concentrically matching Redmi Watch 6 (R=101)
+        draw.rounded_rectangle([8, 8, W - 9, H - 9], radius=SCREEN_RADIUS - 8, outline=blue, width=8)
+        draw.rounded_rectangle([20, 20, W - 21, H - 21], radius=SCREEN_RADIUS - 20, outline=white, width=2)
 
-        img.alpha_composite(extract_casio_group("casio", 136, 26, "450 338 232 45", white), (58, 48))
-        img.alpha_composite(extract_casio_group("f-91w", 122, 22, "813 344 222 39", gold), (254, 51))
-        draw.rounded_rectangle([42, 92, W - 42, 100], radius=3, fill=blue)
+        img.alpha_composite(extract_casio_group("casio", 126, 24, "450 338 232 45", white), (64, 52))
+        img.alpha_composite(extract_casio_group("f-91w", 114, 20, "813 344 222 39", gold), (248, 55))
+        draw.rounded_rectangle([40, 92, W - 40, 100], radius=3, fill=blue)
 
         font_tiny = ImageFont.truetype(FONT_EURO, 13)
         font_gold = ImageFont.truetype(FONT_EURO, 16)
@@ -465,14 +465,14 @@ def build_watch_02():
         draw.text((186, 385), "ALARM ON·OFF/24HR", fill=white, font=font_tiny)
         draw.polygon([(W - 44, 392), (W - 57, 388), (W - 57, 396)], fill=red)
 
-        draw.rounded_rectangle([42, 412, 162, 419], radius=3, fill=blue)
-        draw.rounded_rectangle([270, 412, W - 42, 419], radius=3, fill=blue)
-        draw.rounded_rectangle([168, 412, 264, 466], radius=14, outline=blue, width=5)
-        img.alpha_composite(extract_casio_group("wr", 72, 26, "654 943 172 45", red), (180, 426))
+        draw.rounded_rectangle([46, 410, 162, 417], radius=3, fill=blue)
+        draw.rounded_rectangle([270, 410, W - 46, 417], radius=3, fill=blue)
+        draw.rounded_rectangle([168, 410, 264, 464], radius=14, outline=blue, width=5)
+        img.alpha_composite(extract_casio_group("wr", 72, 26, "654 943 172 45", red), (180, 424))
 
         font_wr = ImageFont.truetype(FONT_EURO, 20)
-        draw.text((58, 430), "WATER", fill=white, font=font_wr)
-        draw.text((284, 430), "RESIST", fill=white, font=font_wr)
+        draw.text((68, 428), "WATER", fill=white, font=font_wr)
+        draw.text((282, 428), "RESIST", fill=white, font=font_wr)
 
         img.save(os.path.join(img_dir, "bg.png"))
 
@@ -515,7 +515,7 @@ def build_watch_02():
         prev.alpha_composite(Image.open(os.path.join(img_dir, "s3.png")), (300, 254))
         prev.alpha_composite(Image.open(os.path.join(img_dir, "s6.png")), (338, 254))
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return prev_r
 
@@ -605,9 +605,9 @@ def build_watch_03():
         if aod:
             draw.line([(20, 126), (W - 20, 126)], fill=border_col, width=2)
 
-        # Main BIOS double box
-        draw.rectangle([16, 138, W - 16, 444], outline=border_col, width=2)
-        draw.rectangle([20, 142, W - 20, 440], outline=border_col, width=1)
+        # Main BIOS double box (clears R=101 bottom corners cleanly)
+        draw.rectangle([16, 136, W - 16, 440], outline=border_col, width=2)
+        draw.rectangle([20, 140, W - 20, 436], outline=border_col, width=1)
 
         # Static labels & punctuation
         draw.text((32, 158), "System Time:", fill=lbl_col, font=f_row)
@@ -634,10 +634,10 @@ def build_watch_03():
         draw.text((32, 400), "BT Status:", fill=lbl_col, font=f_row)
 
         # Footer: F1 Help (Flashlight) | F9 Save (Alarm)
-        draw.rectangle([0, 454, W, H], fill=foot_bg)
+        draw.rectangle([0, 450, W, H], fill=foot_bg)
         if aod:
-            draw.line([(36, 454), (W - 36, 454)], fill=border_col, width=2)
-        draw_centered_text(draw, (W // 2, 478), "F1 Help   F9 Save", f_foot, foot_fg)
+            draw.line([(40, 450), (W - 40, 450)], fill=border_col, width=2)
+        draw_centered_text(draw, (W // 2, 472), "F1 Help   F9 Save", f_foot, foot_fg)
 
         img.save(os.path.join(img_dir, "bg.png"))
 
@@ -678,7 +678,7 @@ def build_watch_03():
         paste_str("72", 224, 367)
         prev.alpha_composite(Image.open(os.path.join(img_dir, "bt1.png")), (224, 399))
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return prev_r
 
@@ -748,28 +748,28 @@ def build_watch_04():
         f_ln = ImageFont.truetype(FONT_MENLO, 17)
         f_code = ImageFont.truetype(FONT_MENLO, 18)
 
-        # Active tab flush all the way to left edge (X=0), text indented safely at X=64!
-        draw.rectangle([0, 0, W, 64], fill=tab_bar)
+        # Active tab flush all the way to left edge (X=0), text indented safely at X=74 for R=101 corner!
+        draw.rectangle([0, 0, W, 58], fill=tab_bar)
         if not aod:
-            draw.rectangle([0, 14, 290, 64], fill=bg)
-            draw.rectangle([0, 14, 290, 18], fill="#61C8FF")
-            draw.line([(290, 14), (290, 64)], fill="#2D333E", width=2)
-            draw.line([(290, 63), (W, 63)], fill="#2D333E", width=1)
+            draw.rectangle([0, 14, 294, 58], fill=bg)
+            draw.rectangle([0, 14, 294, 18], fill="#61C8FF")
+            draw.line([(294, 14), (294, 58)], fill="#2D333E", width=2)
+            draw.line([(294, 57), (W, 57)], fill="#2D333E", width=1)
         else:
-            draw.line([(0, 63), (W, 63)], fill="#242A32", width=1)
-            draw.line([(290, 14), (290, 63)], fill="#242A32", width=1)
-        draw.text((64, 30), "watchface.json   ×", fill="#E6EDF3" if not aod else "#8B949E", font=f_tab)
+            draw.line([(0, 57), (W, 57)], fill="#242A32", width=1)
+            draw.line([(294, 14), (294, 57)], fill="#242A32", width=1)
+        draw.text((74, 27), "watchface.json   ×", fill="#E6EDF3" if not aod else "#8B949E", font=f_tab)
 
         # Static JSON template lines (leave exact character-aligned slots for dynamic widgets!)
         # Menlo size 18 has exact monospace advance = 11 px per character!
         CHAR_W = 11
-        LINE_H = 24
-        Y0 = 74
-        X0 = 56
+        LINE_H = 23
+        Y0 = 66
+        X0 = 60
 
         def put_tokens(line_idx, tokens):
             y = Y0 + (line_idx - 1) * LINE_H
-            draw.text((22, y + 1), f"{line_idx:2d}", fill=gutter, font=f_ln)
+            draw.text((28, y + 1), f"{line_idx:2d}", fill=gutter, font=f_ln)
             cx = X0
             for tok, col in tokens:
                 draw.text((cx, y), tok, fill=col, font=f_code)
@@ -849,7 +849,7 @@ def build_watch_04():
         # Line 16: '  "bt": true' -> col 8
         prev.alpha_composite(Image.open(os.path.join(img_dir, "bool1.png")), pos(16, 8))
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return prev_r
 
@@ -861,7 +861,7 @@ def build_watch_04():
     w_str = "|".join(f"{i}:wk{i}.png" for i in range(7))
     b_str = "0:bool0.png|1:bool1.png"
 
-    CHAR_W, LINE_H, Y0, X0 = 11, 24, 74, 56
+    CHAR_W, LINE_H, Y0, X0 = 11, 23, 66, 60
     def p(line, col):
         return X0 + col * CHAR_W, Y0 + (line - 1) * LINE_H
 
@@ -967,7 +967,7 @@ def build_watch_05():
         if not aod:
             prev.alpha_composite(Image.open(os.path.join(img_dir, "low8.png")), (176, 444))
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return prev_r
 
@@ -1110,12 +1110,13 @@ def build_watch_06():
         frame_line = "#FFFFFF" if not aod else "#9A9A9A"
         sub_border = "#111311" if not aod else "#B0B0B0"
 
-        draw.rounded_rectangle([12, 12, W - 13, H - 13], radius=54, outline=frame_line, width=3)
+        # Outer white border concentrically matching Redmi Watch 6 (R=101)
+        draw.rounded_rectangle([10, 10, W - 11, H - 11], radius=SCREEN_RADIUS - 10, outline=frame_line, width=3)
 
-        # Header
-        draw.text((44, 34), "5 ALARMS", fill=frame_line, font=ImageFont.truetype(FONT_EURO, 16))
-        draw.text((44, 54), "WORLD TIME", fill="#9A9E9A", font=ImageFont.truetype(FONT_EURO, 12))
-        draw.text((274, 32), "CASIO", fill=frame_line, font=ImageFont.truetype(FONT_ARIAL_BOLD, 28))
+        # Header cleanly tucked inside top R=91 rounded bezel dome
+        draw.text((72, 34), "5 ALARMS", fill=frame_line, font=ImageFont.truetype(FONT_EURO, 16))
+        draw.text((72, 54), "WORLD TIME", fill="#9A9E9A", font=ImageFont.truetype(FONT_EURO, 12))
+        draw.text((258, 34), "CASIO", fill=frame_line, font=ImageFont.truetype(FONT_ARIAL_BOLD, 28))
 
         # Upper-Left Alarms LCD Box (shows dynamic Next Alarm 0851:1051 + status slots!)
         draw.rounded_rectangle([28, 86, 186, 250], radius=12, fill=lcd_bg, outline=frame_line if aod else None, width=2)
@@ -1154,8 +1155,8 @@ def build_watch_06():
         draw.text((map_box[0] + 8, map_box[3] - 18), "MAD UTC+1", fill=ink, font=ImageFont.truetype(FONT_EURO, 11))
         draw.text((map_box[2] - 86, map_box[3] - 18), "DOT NIGHT 24H", fill=muted, font=ImageFont.truetype(FONT_EURO, 10))
 
-        # Lower Main LCD Panel
-        draw.rounded_rectangle([28, 260, W - 28, 456], radius=16, fill=lcd_bg, outline=frame_line if aod else None, width=2)
+        # Lower Main LCD Panel (curved bottom corners harmonize with R=101 screen)
+        draw.rounded_rectangle([28, 260, W - 28, 444], radius=34, fill=lcd_bg, outline=frame_line if aod else None, width=2)
         draw.rounded_rectangle([42, 272, 82, 294], radius=4, fill=ink if not aod else "#202420")
         draw.text((48, 276), "24H", fill=lcd_bg if not aod else "#FFFFFF", font=ImageFont.truetype(FONT_EURO, 13))
         # Date hyphens
@@ -1164,15 +1165,15 @@ def build_watch_06():
         draw.line([(42, 304), (W - 42, 304)], fill=muted, width=1)
 
         # Bottom Telemetry Bar
-        draw.line([(42, 410), (W - 42, 410)], fill=muted, width=1)
+        draw.line([(42, 402), (W - 42, 402)], fill=muted, width=1)
         f_slbl = ImageFont.truetype(FONT_EURO, 13)
-        draw.text((46, 424), "STEPS", fill=muted, font=f_slbl)
-        draw.line([(228, 416), (228, 446)], fill=muted, width=1)
-        draw.text((246, 424), "BPM", fill=muted, font=f_slbl)
+        draw.text((52, 415), "STEPS", fill=muted, font=f_slbl)
+        draw.line([(228, 408), (228, 434)], fill=muted, width=1)
+        draw.text((246, 415), "BPM", fill=muted, font=f_slbl)
         heart_svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="{ink}"/></svg>'
-        img.alpha_composite(render_svg(heart_svg), (344, 422))
+        img.alpha_composite(render_svg(heart_svg), (344, 413))
 
-        draw_centered_text(draw, (W // 2, 476), "ILLUMINATOR  •  WORLD TIME", ImageFont.truetype(FONT_EURO, 13), "#A0A4A0")
+        draw_centered_text(draw, (W // 2, 470), "ILLUMINATOR  •  WORLD TIME", ImageFont.truetype(FONT_EURO, 13), "#A0A4A0")
 
         img.save(os.path.join(img_dir, "bg.png"))
 
@@ -1238,11 +1239,11 @@ def build_watch_06():
         prev.alpha_composite(Image.open(os.path.join(img_dir, "s6.png")), (334, 338))
         # Steps 10485 + BPM 72
         for i, ch in enumerate("10485"):
-            prev.alpha_composite(Image.open(os.path.join(img_dir, f"st{ch}.png")), (104 + i * 15, 420))
-        prev.alpha_composite(Image.open(os.path.join(img_dir, "st7.png")), (296, 420))
-        prev.alpha_composite(Image.open(os.path.join(img_dir, "st2.png")), (311, 420))
+            prev.alpha_composite(Image.open(os.path.join(img_dir, f"st{ch}.png")), (110 + i * 15, 412))
+        prev.alpha_composite(Image.open(os.path.join(img_dir, "st7.png")), (296, 412))
+        prev.alpha_composite(Image.open(os.path.join(img_dir, "st2.png")), (311, 412))
 
-        prev_r = clip_rounded(prev, radius=48)
+        prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
         return prev_r, (mw, mh)
 
@@ -1281,8 +1282,8 @@ def build_watch_06():
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="colon" X="160" Y="318" Width="14" Height="80" Alpha="255" Visible_Src="0" Bitmap="colon.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="180" Y="318" Width="44" Height="80" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="10" Blanking="0" Value_Src="1011" BitmapList="{h_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="sec" X="296" Y="338" Width="32" Height="60" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="6" Blanking="0" Value_Src="1811" BitmapList="{s_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="104" Y="420" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="2" Blanking="1" Value_Src="0821" BitmapList="{st_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bpm" X="296" Y="420" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="3" Alignment="0" Spacing="2" Blanking="1" Value_Src="0822" BitmapList="{st_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="110" Y="412" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="2" Blanking="1" Value_Src="0821" BitmapList="{st_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bpm" X="296" Y="412" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="3" Alignment="0" Spacing="2" Blanking="1" Value_Src="0822" BitmapList="{st_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
   </Screen>
 </FaceProject>"""
 
@@ -1318,7 +1319,7 @@ def generate_screenshots(results):
     for i, item in enumerate(results):
         x = pad + i * (W + pad)
         y = 148
-        dh.rounded_rectangle([x - 3, y - 3, x + W + 3, y + H + 3], radius=51, fill="#000000", outline="#30363D", width=3)
+        dh.rounded_rectangle([x - 3, y - 3, x + W + 3, y + H + 3], radius=SCREEN_RADIUS + 3, fill="#000000", outline="#30363D", width=3)
         hero.alpha_composite(item["norm"], (x, y))
         dh.text((x + 8, y + H + 12), item["short"], fill="#FFFFFF", font=ImageFont.truetype(FONT_HELVETICA, 22))
         dh.text((x + 8, y + H + 40), item["fname"], fill="#79C0FF", font=ImageFont.truetype(FONT_HELVETICA, 17))
@@ -1337,7 +1338,7 @@ def generate_screenshots(results):
             x = 30 + j * (W + 30)
             dc.rounded_rectangle([x, 114, x + (148 if j == 0 else 224), 142], radius=8, fill=col)
             dc.text((x + 12, 120), lbl, fill="#FFFFFF", font=f_pill)
-            dc.rounded_rectangle([x - 3, 152, x + W + 3, 152 + H + 6], radius=51, fill="#000000", outline="#38404A", width=3)
+            dc.rounded_rectangle([x - 3, 152, x + W + 3, 152 + H + 6], radius=SCREEN_RADIUS + 3, fill="#000000", outline="#38404A", width=3)
             card.alpha_composite(im, (x, 155))
         card.resize((int(pw * 0.85), int(ph * 0.85)), Image.Resampling.LANCZOS).save(os.path.join(SHOTS_DIR, item["shot"]), "PNG", optimize=True)
 
@@ -1361,13 +1362,13 @@ def generate_screenshots(results):
             d.rounded_rectangle([x, yn_lbl, x + 136, yn_lbl + 28], radius=8, fill="#1F6FEB")
             d.text((x + 14, yn_lbl + 5), "NORMAL MODE", fill="#FFFFFF", font=f_pill)
             yn = yn_lbl + 38
-            d.rounded_rectangle([x - 3, yn - 3, x + W + 3, yn + H + 3], radius=51, fill="#000000", outline="#38404A", width=3)
+            d.rounded_rectangle([x - 3, yn - 3, x + W + 3, yn + H + 3], radius=SCREEN_RADIUS + 3, fill="#000000", outline="#38404A", width=3)
             c.alpha_composite(item["norm"], (x, yn))
             ya_lbl = yn + H + 28
             d.rounded_rectangle([x, ya_lbl, x + 116, ya_lbl + 28], radius=8, fill="#238636")
             d.text((x + 14, ya_lbl + 5), "AOD MODE", fill="#FFFFFF", font=f_pill)
             ya = ya_lbl + 38
-            d.rounded_rectangle([x - 3, ya - 3, x + W + 3, ya + H + 3], radius=51, fill="#000000", outline="#38404A", width=3)
+            d.rounded_rectangle([x - 3, ya - 3, x + W + 3, ya + H + 3], radius=SCREEN_RADIUS + 3, fill="#000000", outline="#38404A", width=3)
             c.alpha_composite(item["aod"], (x, ya))
         c.resize((int(bw * 0.78), int(bh * 0.78)), Image.Resampling.LANCZOS).save(os.path.join(SHOTS_DIR, out_name), "PNG", optimize=True)
 

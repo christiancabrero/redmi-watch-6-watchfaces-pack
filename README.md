@@ -1,7 +1,7 @@
 # Xiaomi Redmi Watch 6 — 6 Custom Watch Faces Pack
 
 > **Target Smartwatch:** **Xiaomi Redmi Watch 6** (`DeviceType 565` · HyperOS)
-> **Native Screen Resolution:** **`432 × 514 px`** (AMOLED · Rounded Corners)
+> **Native Screen Resolution:** **`432 × 514 px`** (AMOLED · Exact `101 px` Corner Radius)
 > **Included Binaries:** **6 independent `.face` watch faces**, each with **Normal Mode + Always On Display (AOD)** and unique Watchface IDs (`167220001` – `167220006`) so all 6 can be installed simultaneously without overwriting each other or any stock/other custom faces.
 
 [![Latest Release](https://img.shields.io/github/v/release/christiancabrero/redmi-watch-6-watchfaces-pack?style=for-the-badge&logo=github&label=Download%20All%206%20Faces%20.ZIP)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
@@ -13,7 +13,7 @@
 
 ### Quick Navigation / Navegación Rápida
 
-- **Download Complete Pack (`.zip`):** [Latest GitHub Release (`v1.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
+- **Download Complete Pack (`.zip`):** [Latest GitHub Release (`v1.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
 - **Visual Catalog & File Legends:** [Watch Faces #01–#06](#visual-catalog--watch-face-legends)
 - **Installation Guides:** [🇪🇸 Español](#instalación-es) · [🇬🇧 English](#installation-en) · [🇫🇷 Français](#installation-fr) · [🇯🇵 日本語](#インストール手順-jp) · [🇨🇳 中文](#安装指南-cn)
 - **Source & Recompilation:** [Build from Source](#build-from-source)
@@ -127,7 +127,7 @@ Compatible exclusivamente con **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)*
 
 ### Opción recomendada — Gadgetbridge (Android)
 
-1. Descarga el pack completo desde [Releases (`v1.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) y descomprime el `.zip`, o descarga individualmente cualquier archivo `.face` desde la carpeta [`build/`](build/).
+1. Descarga el pack completo desde [Releases (`v1.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) y descomprime el `.zip`, o descarga individualmente cualquier archivo `.face` desde la carpeta [`build/`](build/).
 2. Abre **Gadgetbridge** en tu teléfono Android (con tu **Xiaomi Redmi Watch 6** emparejado).
 3. Busca el archivo `.face` en tu gestor de archivos y ábrelo con **Gadgetbridge** (o pulsa el menú del reloj en Gadgetbridge → **Instalar / Firmware & Esferas** → selecciona el `.face`).
 4. Confirma la transferencia y espera unos segundos hasta que la esfera aparezca instalada en el reloj.
@@ -146,7 +146,7 @@ Built exclusively for **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**.
 
 ### Recommended Method — Gadgetbridge (Android)
 
-1. Download the full pack from [Releases (`v1.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) and extract the `.zip`, or download any individual `.face` binary from [`build/`](build/).
+1. Download the full pack from [Releases (`v1.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) and extract the `.zip`, or download any individual `.face` binary from [`build/`](build/).
 2. Open **Gadgetbridge** on your Android phone with your **Xiaomi Redmi Watch 6** paired.
 3. Tap the `.face` file in your file manager and choose **Open with Gadgetbridge** (or open your watch's menu inside Gadgetbridge → **Install** → pick the `.face` file).
 4. Confirm installation and wait a few seconds for the transfer to complete.
@@ -164,7 +164,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### Méthode recommandée — Gadgetbridge (Android)
 
-1. Téléchargez le pack complet depuis [Releases (`v1.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) et décompressez le `.zip`, ou téléchargez individuellement un fichier `.face` dans [`build/`](build/).
+1. Téléchargez le pack complet depuis [Releases (`v1.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) et décompressez le `.zip`, ou téléchargez individuellement un fichier `.face` dans [`build/`](build/).
 2. Ouvrez **Gadgetbridge** sur votre smartphone Android (avec votre **Xiaomi Redmi Watch 6** appairée).
 3. Ouvrez le fichier `.face` depuis votre gestionnaire de fichiers avec **Gadgetbridge** (ou menu de la montre → **Installer** → sélectionnez le fichier `.face`).
 4. Confirmez le transfert et patientez quelques secondes.
@@ -182,7 +182,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### 推奨方法 — Gadgetbridge（Android）
 
-1. [Releases（`v1.0.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) から `.zip` パックをダウンロードして解凍するか、[`build/`](build/) フォルダから好みの `.face` ファイルを個別にダウンロードします。
+1. [Releases（`v1.1.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) から `.zip` パックをダウンロードして解凍するか、[`build/`](build/) フォルダから好みの `.face` ファイルを個別にダウンロードします。
 2. **Xiaomi Redmi Watch 6** とペアリング済みの Android スマホで **Gadgetbridge** を起動します。
 3. ファイルマネージャーから `.face` ファイルをタップし **Gadgetbridge** で開く（または Gadgetbridge 内の時計メニュー → **インストール** から `.face` を選択）して転送を実行します。
 4. 数秒待つとウォッチに反映されます。
@@ -200,7 +200,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### 推荐方式 — Gadgetbridge（Android）
 
-1. 前往 [Releases（`v1.0.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) 下载完整 `.zip` 表盘包并解压，或在 [`build/`](build/) 目录中单独下载任意 `.face` 文件。
+1. 前往 [Releases（`v1.1.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) 下载完整 `.zip` 表盘包并解压，或在 [`build/`](build/) 目录中单独下载任意 `.face` 文件。
 2. 在已配对 **Xiaomi Redmi Watch 6** 的 Android 手机上打开 **Gadgetbridge**。
 3. 在文件管理器中点击 `.face` 文件并选择使用 **Gadgetbridge** 打开（或在 Gadgetbridge 设备菜单中选择 **安装** 并选取 `.face` 文件）。
 4. 确认传输并等待几秒钟即可自动同步至手表。
