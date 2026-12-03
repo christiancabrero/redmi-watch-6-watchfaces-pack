@@ -47,6 +47,7 @@ FONT_MENLO = "/System/Library/Fonts/Menlo.ttc"
 FONT_COURIER_BOLD = "/System/Library/Fonts/Supplemental/Courier New Bold.ttf"
 FONT_ARIAL_BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 FONT_HELVETICA = "/System/Library/Fonts/Helvetica.ttc"
+FONT_CJK = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 
 MONO_ENV = dict(os.environ)
 MONO_ENV["MONO_IOMAP"] = "all"
@@ -71,9 +72,67 @@ SEGMENTS_7 = {
     9: ['A', 'B', 'C', 'D', 'F', 'G'],
 }
 
-SPANISH_DAYS_2 = {0: "DO", 1: "LU", 2: "MA", 3: "MI", 4: "JU", 5: "VI", 6: "SA"}
-SPANISH_DAYS_3 = {0: "DOM", 1: "LUN", 2: "MAR", 3: "MIÉ", 4: "JUE", 5: "VIE", 6: "SÁB"}
-SPANISH_DAYS_FULL = {0: "DOMINGO", 1: "LUNES", 2: "MARTES", 3: "MIERCOLES", 4: "JUEVES", 5: "VIERNES", 6: "SABADO"}
+LANG_CODES = ("es", "en", "fr", "jp", "cn")
+MULTILANG_DAYS_2 = {
+    "es": {0: "DO", 1: "LU", 2: "MA", 3: "MI", 4: "JU", 5: "VI", 6: "SA"},
+    "en": {0: "SU", 1: "MO", 2: "TU", 3: "WE", 4: "TH", 5: "FR", 6: "SA"},
+    "fr": {0: "DI", 1: "LU", 2: "MA", 3: "ME", 4: "JE", 5: "VE", 6: "SA"},
+    "jp": {0: "日", 1: "月", 2: "火", 3: "水", 4: "木", 5: "金", 6: "土"},
+    "cn": {0: "周日", 1: "周一", 2: "周二", 3: "周三", 4: "周四", 5: "周五", 6: "周六"},
+}
+MULTILANG_DAYS_3 = {
+    "es": {0: "DOM", 1: "LUN", 2: "MAR", 3: "MIÉ", 4: "JUE", 5: "VIE", 6: "SÁB"},
+    "en": {0: "SUN", 1: "MON", 2: "TUE", 3: "WED", 4: "THU", 5: "FRI", 6: "SAT"},
+    "fr": {0: "DIM", 1: "LUN", 2: "MAR", 3: "MER", 4: "JEU", 5: "VEN", 6: "SAM"},
+    "jp": {0: "日曜", 1: "月曜", 2: "火曜", 3: "水曜", 4: "木曜", 5: "金曜", 6: "土曜"},
+    "cn": {0: "周日", 1: "周一", 2: "周二", 3: "周三", 4: "周四", 5: "周五", 6: "周六"},
+}
+MULTILANG_DAYS_FULL = {
+    "es": {0: "DOMINGO", 1: "LUNES", 2: "MARTES", 3: "MIERCOLES", 4: "JUEVES", 5: "VIERNES", 6: "SABADO"},
+    "en": {0: "SUNDAY", 1: "MONDAY", 2: "TUESDAY", 3: "WEDNESDAY", 4: "THURSDAY", 5: "FRIDAY", 6: "SATURDAY"},
+    "fr": {0: "DIMANCHE", 1: "LUNDI", 2: "MARDI", 3: "MERCREDI", 4: "JEUDI", 5: "VENDREDI", 6: "SAMEDI"},
+    "jp": {0: "日曜日", 1: "月曜日", 2: "火曜日", 3: "水曜日", 4: "木曜日", 5: "金曜日", 6: "土曜日"},
+    "cn": {0: "星期日", 1: "星期一", 2: "星期二", 3: "星期三", 4: "星期四", 5: "星期五", 6: "星期六"},
+}
+SPANISH_DAYS_2 = MULTILANG_DAYS_2["es"]
+SPANISH_DAYS_3 = MULTILANG_DAYS_3["es"]
+SPANISH_DAYS_FULL = MULTILANG_DAYS_FULL["es"]
+
+
+def save_multilang_weekdays(img_dir, prefix, width, height, font, fill, table, align="center", include_extra=True):
+    """Save ES default bitmaps ({prefix}{i}.png) + EN/FR/JP/CN bitmaps ({prefix}_{lang}_{i}.png)."""
+    base_size = getattr(font, "size", 18)
+    cjk_size = max(10, int(round(base_size * 0.86)))
+    cjk_font = ImageFont.truetype(FONT_CJK, cjk_size)
+    langs = LANG_CODES if include_extra else ("es",)
+    for lang in langs:
+        use_font = cjk_font if lang in ("jp", "cn") else font
+        for idx, name in table[lang].items():
+            fn = f"{prefix}{idx}.png" if lang == "es" else f"{prefix}_{lang}_{idx}.png"
+            # Shrink CJK slightly if two-character string is wider than glyph box
+            f_draw = use_font
+            if lang in ("jp", "cn"):
+                bb = f_draw.getbbox(name)
+                if bb and (bb[2] - bb[0]) > width - 2:
+                    s2 = max(10, int(cjk_size * (width - 2) / max(1, bb[2] - bb[0])))
+                    f_draw = ImageFont.truetype(FONT_CJK, s2)
+            make_text_glyph(name, width, height, f_draw, fill, align=align).save(os.path.join(img_dir, fn))
+
+
+def get_lang_bitmap_list(prefix, lang):
+    if lang == "es":
+        return "|".join(f"{i}:{prefix}{i}.png" for i in range(7))
+    return "|".join(f"{i}:{prefix}_{lang}_{i}.png" for i in range(7))
+
+
+def write_multilang_styles(norm_dir, make_xml_for_lang, base_title):
+    """Write main.fprj (ES default) + style_en/fr/jp/cn.fprj for on-watch 5-language switching."""
+    lang_labels = {"es": "ES", "en": "EN", "fr": "FR", "jp": "JP", "cn": "CN"}
+    for lang in LANG_CODES:
+        fname = "main.fprj" if lang == "es" else f"style_{lang}.fprj"
+        title = base_title if lang == "es" else f"{base_title[:27]} {lang_labels[lang]}"
+        with open(os.path.join(norm_dir, fname), "w", encoding="utf-16") as f:
+            f.write(make_xml_for_lang(title, lang))
 
 
 def render_svg(svg_str):
@@ -242,14 +301,15 @@ def build_watch_01():
             ix = scx + R_idx * math.cos(ang)
             iy = scy + R_idx * math.sin(ang)
             if hr == 12:
-                # Iconic inverted luminous green triangle at 12!
+                # Iconic inverted luminous green triangle at 12 with smooth rounded corners (matching 3/6/9 pills!)
                 tw, th = 22 * S, 32 * S
-                tri = [
-                    (ix - tw, iy - th * 0.45),
-                    (ix + tw, iy - th * 0.45),
-                    (ix, iy + th * 0.62),
-                ]
-                draw.polygon(tri, fill=green_main)
+                # Render supersampled SVG triangle with smooth rounded stroke-linejoin matching ph=7*S
+                tri_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{int(tw*2 + 24)}" height="{int(th*1.3 + 24)}" viewBox="0 0 {int(tw*2 + 24)} {int(th*1.3 + 24)}">
+                  <polygon points="{12 + 7*S:.1f},{12 + 7*S:.1f} {12 + tw*2 - 7*S:.1f},{12 + 7*S:.1f} {12 + tw:.1f},{12 + th*1.12 - 7*S:.1f}"
+                           fill="{green_main}" stroke="{green_main}" stroke-width="{14*S}" stroke-linejoin="round"/>
+                </svg>'''
+                tri_im = render_svg(tri_svg)
+                img.alpha_composite(tri_im, (int(ix - tri_im.width / 2), int(iy - tri_im.height * 0.48)))
             elif hr in (3, 6, 9):
                 # Classic horizontal rounded luminous green pill dashes (matching original reference!)
                 pw, ph = 20 * S, 7 * S
@@ -328,8 +388,7 @@ def build_watch_01():
         # Weekday images (36x18) for bottom circle
         f_wk = ImageFont.truetype(FONT_SF_ROUNDED, 14)
         f_wk.set_variation_by_name("Bold")
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 36, 18, f_wk, green_col).save(os.path.join(img_dir, f"wk{idx}.png"))
+        save_multilang_weekdays(img_dir, "wk", 36, 18, f_wk, green_col, MULTILANG_DAYS_2, align="center", include_extra=not aod)
 
         # Conditional "%" symbol images (28x18): RED (<10%) vs GREEN (>=10%)!
         make_text_glyph("%", 28, 18, f_wk, "#FF2B2B").save(os.path.join(img_dir, "pct_red.png"))
@@ -388,13 +447,15 @@ def build_watch_01():
     # Alignment="1" (Center): PosX = X + (W * Digits)//2 -> want PosX = 216:
     # bat: W=13, D=3 -> 39//2=19 -> X = 216 - 19 = 197
     # day: W=14, D=2 -> 28//2=14 -> X = 216 - 14 = 202
-    norm_xml = f"""<?xml version="1.0" encoding="utf-16"?>
+    def make_norm_xml(title, lang):
+        wkl = get_lang_bitmap_list("wk", lang)
+        return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
-  <Screen Title="RW6 01 Analog Luminous" Bitmap="preview.png">
+  <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImageList" Shape="31" Name="bat_pct" X="202" Y="154" Width="28" Height="18" Alpha="255" Visible_Src="0" Index_Src="0841" DefaultIndex="100" BitmapList="{pct_list}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="197" Y="174" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="3" Alignment="1" Spacing="1" Blanking="1" Value_Src="0841" BitmapList="{bat_list}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="198" Y="315" Width="36" Height="18" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wk_list}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="198" Y="315" Width="36" Height="18" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="202" Y="334" Width="14" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="1" Spacing="1" Blanking="1" Value_Src="1812" BitmapList="{day_list}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetAnalogClock" Shape="27" Name="clock" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" HourHandCorrection_En="1" MinuteHandCorrection_En="1" BgImage_rotate_xc="216" BgImage_rotate_yc="257" HourHand_ImageName="hand_hour.png" HourImage_rotate_xc="{nhrx}" HourImage_rotate_yc="{nhry}" MinuteHand_Image="hand_min.png" MinuteImage_rotate_xc="{nmrx}" MinuteImage_rotate_yc="{nmry}" SecondHand_Image="hand_sec.png" SecondImage_rotate_xc="{nsrx}" SecondImage_rotate_yc="{nsry}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
   </Screen>
@@ -412,8 +473,7 @@ def build_watch_01():
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(norm_xml)
+    write_multilang_styles(norm_dir, make_norm_xml, "RW6 01 Analog Luminous")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
         f.write(aod_xml)
 
@@ -486,8 +546,7 @@ def build_watch_02():
         get_7seg_colon(14, 82, digit_col).save(os.path.join(img_dir, "colon.png"))
 
         font_wk = ImageFont.truetype(FONT_EURO, 30)
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 56, 34, font_wk, digit_col, align="right").save(os.path.join(img_dir, f"w{idx}.png"))
+        save_multilang_weekdays(img_dir, "w", 56, 34, font_wk, digit_col, MULTILANG_DAYS_2, align="right", include_extra=not aod)
 
         if not aod:
             save_touch_btn(img_dir, "btn_light.png", 110, 46)
@@ -529,14 +588,11 @@ def build_watch_02():
     bat_str = "|".join(f"bat{i}.png" for i in range(10))
     w_str = "|".join(f"{i}:w{i}.png" for i in range(7))
 
-    def make_xml(title, is_aod=False):
+    def make_xml(title, is_aod=False, lang="es"):
+        wkl = get_lang_bitmap_list("w", lang)
         touch = "" if is_aod else """
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[flashlight]_RGBA" X="38" Y="102" Width="110" Height="46" Alpha="255" Visible_Src="0" Bitmap="btn_light.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[alarm]_RGBA" X="180" Y="102" Width="210" Height="46" Alpha="255" Visible_Src="0" Bitmap="btn_alarm.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />"""
-        # bat right-aligned to 98 (W=12, D=3 -> 36 -> X=62)
-        # hour right-aligned to 156 (W=44, D=2 -> 88 -> X=68)
-        # min left-aligned at 186
-        # sec left-aligned at 300
         return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
   <Screen Title="{title}" Bitmap="preview.png">
@@ -544,7 +600,7 @@ def build_watch_02():
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="62" Y="174" Width="12" Height="22" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="2" Blanking="1" Value_Src="0841" BitmapList="{bat_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="136" Y="174" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="2" Blanking="0" Value_Src="1012" BitmapList="{b_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="174" Y="174" Width="13" Height="22" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="2" Blanking="0" Value_Src="0812" BitmapList="{b_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="244" Y="168" Width="56" Height="34" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="244" Y="168" Width="56" Height="34" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="313" Y="164" Width="28" Height="42" Alpha="255" Visible_Src="0" Digits="2" Alignment="2" Spacing="5" Blanking="1" Value_Src="1812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="68" Y="234" Width="44" Height="82" Alpha="255" Visible_Src="0" Digits="2" Alignment="2" Spacing="10" Blanking="1" Value_Src="0811" BitmapList="{h_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="colon" X="166" Y="234" Width="14" Height="82" Alpha="255" Visible_Src="0" Bitmap="colon.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -553,10 +609,9 @@ def build_watch_02():
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 02 Casio F-91W Full", False))
+    write_multilang_styles(norm_dir, lambda t, lg: make_xml(t, False, lg), "RW6 02 Casio F-91W Full")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 02 Casio F-91W AOD", True))
+        f.write(make_xml("RW6 02 Casio F-91W AOD", True, "es"))
 
     compile_face(norm_dir, "main.fprj", "02_casio_f91w_fullscreen.face", "167220002")
     return prev_norm, prev_aod
@@ -644,9 +699,8 @@ def build_watch_03():
         # Monospace value digits (13x24)
         for d in range(10):
             make_text_glyph(str(d), 13, 24, f_row, val_col).save(os.path.join(img_dir, f"num{d}.png"))
-        # Weekday images (150x24)
-        for idx, name in SPANISH_DAYS_FULL.items():
-            make_text_glyph(name, 150, 24, f_row, val_col, align="left").save(os.path.join(img_dir, f"wk{idx}.png"))
+        # Weekday images (150x24) in 5 languages (ES/EN/FR/JP/CN)
+        save_multilang_weekdays(img_dir, "wk", 150, 24, f_row, val_col, MULTILANG_DAYS_FULL, align="left", include_extra=not aod)
         # BT Status (120x24)
         make_text_glyph("OFFLINE", 120, 24, f_row, val_col, align="left").save(os.path.join(img_dir, "bt0.png"))
         make_text_glyph("ONLINE", 120, 24, f_row, val_col, align="left").save(os.path.join(img_dir, "bt1.png"))
@@ -689,7 +743,8 @@ def build_watch_03():
     w_str = "|".join(f"{i}:wk{i}.png" for i in range(7))
     bt_str = "0:bt0.png|1:bt1.png"
 
-    def make_xml(title, is_aod=False):
+    def make_xml(title, is_aod=False, lang="es"):
+        wkl = get_lang_bitmap_list("wk", lang)
         touch = "" if is_aod else """
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[launcher]_RGBA" X="128" Y="86" Width="156" Height="44" Alpha="255" Visible_Src="0" Bitmap="btn_adv.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[settings]_RGBA" X="286" Y="86" Width="120" Height="44" Alpha="255" Visible_Src="0" Bitmap="btn_boot.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -705,7 +760,7 @@ def build_watch_03():
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="224" Y="189" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="266" Y="189" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="306" Y="189" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="224" Y="221" Width="150" Height="24" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="224" Y="221" Width="150" Height="24" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="224" Y="253" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="temp" X="224" Y="303" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="2" Spacing="0" Blanking="1" Value_Src="2031" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="224" Y="335" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="0" Blanking="1" Value_Src="0821" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -714,10 +769,9 @@ def build_watch_03():
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 03 BIOS Setup Utility", False))
+    write_multilang_styles(norm_dir, lambda t, lg: make_xml(t, False, lg), "RW6 03 BIOS Setup Utility")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 03 BIOS AOD", True))
+        f.write(make_xml("RW6 03 BIOS AOD", True, "es"))
 
     compile_face(norm_dir, "main.fprj", "03_bios_setup_utility.face", "167220003")
     return prev_norm, prev_aod
@@ -800,8 +854,7 @@ def build_watch_04():
             make_text_glyph(str(d), 11, 22, f_code, c_str).save(os.path.join(img_dir, f"str{d}.png"))
             make_text_glyph(str(d), 11, 22, f_code, c_num).save(os.path.join(img_dir, f"num{d}.png"))
 
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 22, 22, f_code, c_str, align="left").save(os.path.join(img_dir, f"wk{idx}.png"))
+        save_multilang_weekdays(img_dir, "wk", 26, 22, f_code, c_str, MULTILANG_DAYS_2, align="left", include_extra=not aod)
 
         make_text_glyph("false", 56, 22, f_code, c_bool, align="left").save(os.path.join(img_dir, "bool0.png"))
         make_text_glyph("true", 56, 22, f_code, c_bool, align="left").save(os.path.join(img_dir, "bool1.png"))
@@ -865,12 +918,13 @@ def build_watch_04():
     def p(line, col):
         return X0 + col * CHAR_W, Y0 + (line - 1) * LINE_H
 
-    def make_xml(title):
+    def make_xml(title, lang="es"):
+        wkl = get_lang_bitmap_list("wk", lang)
         return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
   <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="{p(2,11)[0]}" Y="{p(2,11)[1]}" Width="22" Height="22" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="{p(2,11)[0]}" Y="{p(2,11)[1]}" Width="26" Height="22" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="{p(2,14)[0]}" Y="{p(2,14)[1]}" Width="11" Height="22" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{s_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="{p(2,17)[0]}" Y="{p(2,17)[1]}" Width="11" Height="22" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{s_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="{p(2,20)[0]}" Y="{p(2,20)[1]}" Width="11" Height="22" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{s_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -891,10 +945,9 @@ def build_watch_04():
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 04 Code Editor JSON"))
+    write_multilang_styles(norm_dir, make_xml, "RW6 04 Code Editor JSON")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 04 Code Editor AOD"))
+        f.write(make_xml("RW6 04 Code Editor AOD", "es"))
 
     compile_face(norm_dir, "main.fprj", "04_code_editor_json.face", "167220004")
     return prev_norm, prev_aod
@@ -939,11 +992,15 @@ def build_watch_05():
             g.save(os.path.join(img_dir, f"t{d}.png"))
         make_text_glyph(":", 24 * S, 92 * S, f_time, time_col).resize((24, 92), Image.Resampling.LANCZOS).save(os.path.join(img_dir, "colon.png"))
 
-        # Weekday (84x38, right-aligned red) & Day digits (22x38, white)
+        # Weekday (86x40, right-aligned red) in 5 languages (ES/EN/FR/JP/CN) & Day digits (22x40, white)
         f_date = ImageFont.truetype(FONT_SF_NS, 34 * S)
         f_date.set_variation_by_name("Bold")
-        for idx, name in SPANISH_DAYS_3.items():
-            make_text_glyph(name, 86 * S, 40 * S, f_date, red_col, align="right").resize((86, 40), Image.Resampling.LANCZOS).save(os.path.join(img_dir, f"wk{idx}.png"))
+        f_date_cjk = ImageFont.truetype(FONT_CJK, 30 * S)
+        for lang in (LANG_CODES if not aod else ("es",)):
+            u_font = f_date_cjk if lang in ("jp", "cn") else f_date
+            for idx, name in MULTILANG_DAYS_3[lang].items():
+                fn = f"wk{idx}.png" if lang == "es" else f"wk_{lang}_{idx}.png"
+                make_text_glyph(name, 86 * S, 40 * S, u_font, red_col, align="right").resize((86, 40), Image.Resampling.LANCZOS).save(os.path.join(img_dir, fn))
         for d in range(10):
             make_text_glyph(str(d), 22 * S, 40 * S, f_date, time_col).resize((22, 40), Image.Resampling.LANCZOS).save(os.path.join(img_dir, f"d{d}.png"))
 
@@ -979,7 +1036,8 @@ def build_watch_05():
     w_str = "|".join(f"{i}:wk{i}.png" for i in range(7))
     low_str = "|".join(f"{i}:{'low' + str(i) + '.png' if i < 10 else 'low_empty.png'}" for i in range(101))
 
-    def make_xml(title):
+    def make_xml(title, lang="es"):
+        wkl = get_lang_bitmap_list("wk", lang)
         # Hour right-aligned to 202 (W=58, D=2 -> 116 -> X=86)
         return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
@@ -988,16 +1046,15 @@ def build_watch_05():
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="86" Y="268" Width="58" Height="92" Alpha="255" Visible_Src="0" Digits="2" Alignment="2" Spacing="2" Blanking="1" Value_Src="0811" BitmapList="{t_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="colon" X="204" Y="268" Width="24" Height="92" Alpha="255" Visible_Src="0" Bitmap="colon.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="230" Y="268" Width="58" Height="92" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="2" Blanking="0" Value_Src="1011" BitmapList="{t_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="134" Y="386" Width="86" Height="40" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="4" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="134" Y="386" Width="86" Height="40" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="4" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="228" Y="386" Width="22" Height="40" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="1" Blanking="1" Value_Src="1812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImageList" Shape="31" Name="lowbat" X="176" Y="444" Width="80" Height="32" Alpha="255" Visible_Src="0" Index_Src="0841" DefaultIndex="100" BitmapList="{low_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 05 Apple Minimal HD"))
+    write_multilang_styles(norm_dir, make_xml, "RW6 05 Apple Minimal HD")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 05 Apple Minimal AOD"))
+        f.write(make_xml("RW6 05 Apple Minimal AOD", "es"))
 
     compile_face(norm_dir, "main.fprj", "05_apple_minimal_hd.face", "167220005")
     return prev_norm, prev_aod
@@ -1193,8 +1250,7 @@ def build_watch_06():
         get_7seg_colon(14, 80, ink).save(os.path.join(img_dir, "colon.png"))
 
         f_wk = ImageFont.truetype(FONT_EURO, 26)
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 46, 28, f_wk, ink).save(os.path.join(img_dir, f"w{idx}.png"))
+        save_multilang_weekdays(img_dir, "w", 46, 28, f_wk, ink, MULTILANG_DAYS_2, align="center", include_extra=not aod)
 
         make_text_glyph("--", 36, 18, f_mini, muted).save(os.path.join(img_dir, "bt0.png"))
         make_text_glyph("BT", 36, 18, f_mini, ink).save(os.path.join(img_dir, "bt1.png"))
@@ -1260,7 +1316,8 @@ def build_watch_06():
     w_str = "|".join(f"{i}:w{i}.png" for i in range(7))
     bt_str = "0:bt0.png|1:bt1.png"
 
-    def make_xml(title, is_aod=False):
+    def make_xml(title, is_aod=False, lang="es"):
+        wkl = get_lang_bitmap_list("w", lang)
         touch = "" if is_aod else """
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[alarm]_RGBA" X="28" Y="86" Width="158" Height="164" Alpha="255" Visible_Src="0" Bitmap="btn_alarm.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="btn_[worldclock]_RGBA" X="196" Y="138" Width="208" Height="112" Alpha="255" Visible_Src="0" Bitmap="btn_world.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />"""
@@ -1274,7 +1331,7 @@ def build_watch_06():
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="232" Y="99" Width="10" Height="18" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="1" Blanking="1" Value_Src="0841" BitmapList="{sm_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="temp" X="295" Y="99" Width="10" Height="18" Alpha="255" Visible_Src="0" Digits="2" Alignment="2" Spacing="1" Blanking="1" Value_Src="2031" BitmapList="{sm_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImageList" Shape="31" Name="bt" X="354" Y="99" Width="36" Height="18" Alpha="255" Visible_Src="0" Index_Src="2041" DefaultIndex="1" BitmapList="{bt_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="94" Y="270" Width="46" Height="28" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="94" Y="270" Width="46" Height="28" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="152" Y="274" Width="15" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="2" Blanking="0" Value_Src="1812" BitmapList="{dt_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="202" Y="274" Width="15" Height="24" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="2" Blanking="0" Value_Src="1012" BitmapList="{dt_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="252" Y="274" Width="15" Height="24" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="2" Blanking="0" Value_Src="0812" BitmapList="{dt_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -1287,10 +1344,9 @@ def build_watch_06():
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 06 Casio World BW", False))
+    write_multilang_styles(norm_dir, lambda t, lg: make_xml(t, False, lg), "RW6 06 Casio World BW")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 06 Casio World AOD", True))
+        f.write(make_xml("RW6 06 Casio World AOD", True, "es"))
 
     compile_face(norm_dir, "main.fprj", "06_casio_world_time_bw.face", "167220006")
     return prev_norm, prev_aod
@@ -1392,6 +1448,10 @@ def main():
         "clip_rounded": clip_rounded,
         "draw_centered_text": draw_centered_text,
         "make_text_glyph": make_text_glyph,
+        "save_multilang_weekdays": save_multilang_weekdays,
+        "get_lang_bitmap_list": get_lang_bitmap_list,
+        "write_multilang_styles": write_multilang_styles,
+        "MULTILANG_DAYS_2": MULTILANG_DAYS_2,
     }
 
     p1n, p1a = build_watch_01()

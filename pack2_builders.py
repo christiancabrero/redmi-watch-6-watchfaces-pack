@@ -461,6 +461,7 @@ def build_watch_07(helpers):
             draw.rounded_rectangle([3, 3, W - 4, H - 4], radius=SCREEN_RADIUS - 3, outline="#2A2E35", width=2)
 
         # 60 ticks perpendicular to the exact R=92 rounded-rectangle border for uniform visual length!
+        # Use stroke-linecap="butt" on outer edge so redline arc (90°..150°) welds seamlessly pixel-to-pixel!
         svg_ticks = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">']
         for m in range(60):
             ang = m * 6.0
@@ -470,41 +471,45 @@ def build_watch_07(helpers):
             tick_len = 20 if is_major else 10
             tick_w = 4.6 if is_major else 2.2
             col = redline if is_red else (white if is_major else muted)
-            # Pure inward normal for ultra-homogeneous tick lengths on both flat edges & corners!
             ix, iy = ox + nx * tick_len, oy + ny * tick_len
-            svg_ticks.append(f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{ix:.1f}" y2="{iy:.1f}" stroke="{col}" stroke-width="{tick_w}" stroke-linecap="round"/>')
+            cap = "butt" if is_red else "round"
+            svg_ticks.append(f'<line x1="{ox:.2f}" y1="{oy:.2f}" x2="{ix:.2f}" y2="{iy:.2f}" stroke="{col}" stroke-width="{tick_w}" stroke-linecap="{cap}"/>')
 
-        red_arc_pts = [rounded_rect_ray(deg, inset=9)[:2] for deg in range(90, 152, 2)]
-        d_red = f"M {red_arc_pts[0][0]:.1f} {red_arc_pts[0][1]:.1f} " + " ".join(f"L {p[0]:.1f} {p[1]:.1f}" for p in red_arc_pts[1:])
+        # Dense 0.5° sampled redline arc connecting EXACTLY from 3 o'clock (90.0°) to 5 o'clock (150.0°) at inset=9!
+        red_arc_pts = [rounded_rect_ray(90.0 + step * 0.5, inset=9)[:2] for step in range(121)]
+        d_red = f"M {red_arc_pts[0][0]:.2f} {red_arc_pts[0][1]:.2f} " + " ".join(f"L {p[0]:.2f} {p[1]:.2f}" for p in red_arc_pts[1:])
         if not aod:
-            svg_ticks.append(f'<path d="{d_red}" fill="none" stroke="#FF2A14" stroke-width="8" opacity="0.28" stroke-linecap="round"/>')
-        svg_ticks.append(f'<path d="{d_red}" fill="none" stroke="{redline}" stroke-width="3.2" stroke-linecap="round"/>')
+            svg_ticks.append(f'<path d="{d_red}" fill="none" stroke="#FF2A14" stroke-width="7.5" opacity="0.26" stroke-linecap="butt"/>')
+        svg_ticks.append(f'<path d="{d_red}" fill="none" stroke="{redline}" stroke-width="3.6" stroke-linecap="butt"/>')
         svg_ticks.append('</svg>')
         img.alpha_composite(render_svg("".join(svg_ticks)))
 
-        # HOMOGENEOUS, MIRROR-SYMMETRIC NUMERAL GRID hugging the R=101 contour!
-        # Top row (11, 12, 1) shares uniform baseline height; bottom row (7, 6, 5) mirrors it;
-        # Left column (10, 9, 8) and Right column (2, 3, 4) share exact symmetric X & Y levels!
+        # HOMOGENEOUS, MIRROR-SYMMETRIC NUMERAL GRID directly hugging EVERY tick (especially 1, 5, 7, 11)!
         f_num = ImageFont.truetype(FONT_ARIAL_BI, 30)
         num_coords = {
-            12: (216, 56),
-            1:  (302, 64),
-            11: (130, 64),
-            2:  (364, 154),
-            10: (68,  154),
-            3:  (372, 257),
-            9:  (60,  257),
-            4:  (364, 360),
-            8:  (68,  360),
-            5:  (302, 450),
-            7:  (130, 450),
-            6:  (216, 458),
+            12: (216, 55),
+            1:  (338, 60),
+            11: (94,  60),
+            2:  (374, 138),
+            10: (60,  138),
+            3:  (374, 257),
+            9:  (58,  257),
+            4:  (374, 376),
+            8:  (58,  376),
+            5:  (338, 454),
+            7:  (94,  454),
+            6:  (216, 459),
         }
         for h_idx, (nx, ny) in num_coords.items():
             col = redline if h_idx in (3, 4, 5) else white
             draw_centered_text(draw, (nx, ny), str(h_idx), f_num, col)
 
-        draw_centered_text(draw, (cx, 118), "1/min × 1000", ImageFont.truetype(FONT_ARIAL_BI, 13), "#8A929C" if not aod else "#50565E")
+        draw_centered_text(draw, (cx, 112), "1/min × 1000", ImageFont.truetype(FONT_ARIAL_BI, 13), "#8A929C" if not aod else "#50565E")
+
+        # SEPARATE UPPER AUDI DASH BOX for Battery % (frees up lower area below TT!)
+        box_fill = "#111418" if not aod else "#000000"
+        box_out = "#2E343D" if not aod else "#24282E"
+        draw.rounded_rectangle([cx - 46, 136, cx + 46, 174], radius=8, fill=box_fill, outline=box_out, width=1)
 
         # Metallic slanted TT emblem
         tt_col = "#D8DDE4" if not aod else "#969CA4"
@@ -521,21 +526,18 @@ def build_watch_07(helpers):
             <polygon points="39,0 73,0 71,7 59,7 53,29 45,29 51,7 39,7"/>
           </g>
         </svg>'''
-        img.alpha_composite(render_svg(tt_svg), (cx - 48, 300))
+        img.alpha_composite(render_svg(tt_svg), (cx - 48, 298))
 
-        # Audi dash LCD box below TT: Battery % + Date (dd-mm-yyyy) with homogeneous line height!
-        if not aod:
-            draw.rounded_rectangle([cx - 72, 342, cx + 72, 412], radius=8, fill="#111418", outline="#2E343D", width=1)
-        else:
-            draw.rounded_rectangle([cx - 72, 342, cx + 72, 412], radius=8, fill="#000000", outline="#24282E", width=1)
+        # COMPACT LOWER AUDI DASH BOX (Date dd-mm-yyyy ONLY — clean breathing room below TT!)
+        draw.rounded_rectangle([cx - 70, 354, cx + 70, 392], radius=8, fill=box_fill, outline=box_out, width=1)
 
-        f_bat = ImageFont.truetype(FONT_DIN_ALT, 23)
+        f_bat = ImageFont.truetype(FONT_DIN_ALT, 22)
         f_dt = ImageFont.truetype(FONT_DIN_ALT, 19)
         dt_col = "#C4CCD6" if not aod else "#848C96"
-        # Static "%" & date hyphens cleanly aligned with uniform spacing
-        draw.text((232, 350), "%", fill=white, font=f_bat)
-        draw.text((186, 382), "-", fill=dt_col, font=f_dt)
-        draw.text((216, 382), "-", fill=dt_col, font=f_dt)
+        # Static "%" inside upper battery box & hyphens inside lower date box
+        draw.text((232, 143), "%", fill=white, font=f_bat)
+        draw.text((186, 362), "-", fill=dt_col, font=f_dt)
+        draw.text((216, 362), "-", fill=dt_col, font=f_dt)
 
         img.save(os.path.join(img_dir, "bg.png"))
 
@@ -562,16 +564,16 @@ def build_watch_07(helpers):
         </svg>''')
         hub.save(os.path.join(img_dir, "hub_cap.png"))
 
-        # Composite exact preview (10:09:36, 100%, 14-11-2026)
+        # Composite exact preview (10:09:36, 100% top box, 14-11-2026 bottom box)
         prev = img.copy()
         for i, ch in enumerate("100"):
-            prev.alpha_composite(Image.open(os.path.join(img_dir, f"b{ch}.png")), (191 + i * 13, 350))
+            prev.alpha_composite(Image.open(os.path.join(img_dir, f"b{ch}.png")), (191 + i * 13, 143))
         for i, ch in enumerate("14"):
-            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (165 + i * 10, 383))
+            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (165 + i * 10, 363))
         for i, ch in enumerate("11"):
-            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (195 + i * 10, 383))
+            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (195 + i * 10, 363))
         for i, ch in enumerate("2026"):
-            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (225 + i * 10, 383))
+            prev.alpha_composite(Image.open(os.path.join(img_dir, f"d{ch}.png")), (225 + i * 10, 363))
 
         def rot_hand(h_im, px, py, deg):
             c_tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -600,10 +602,10 @@ def build_watch_07(helpers):
 <FaceProject DeviceType="565">
   <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="191" Y="350" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{b_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="165" Y="383" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="195" Y="383" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="225" Y="383" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="191" Y="143" Width="13" Height="24" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{b_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="165" Y="363" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="195" Y="363" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="225" Y="363" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{d_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetAnalogClock" Shape="27" Name="clock" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" HourHandCorrection_En="1" MinuteHandCorrection_En="1" BgImage_rotate_xc="216" BgImage_rotate_yc="257" HourHand_ImageName="hand_hour.png" HourImage_rotate_xc="20" HourImage_rotate_yc="120" MinuteHand_Image="hand_min.png" MinuteImage_rotate_xc="20" MinuteImage_rotate_yc="166"{sec_attr} xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="hub_cap" X="186" Y="227" Width="60" Height="60" Alpha="255" Visible_Src="0" Bitmap="hub_cap.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
   </Screen>
@@ -801,8 +803,7 @@ def build_watch_09(helpers):
             make_text_glyph(str(d), 10, 20, f_md, c_hi).save(os.path.join(img_dir, f"n{d}.png"))
             make_text_glyph(str(d), 10, 20, f_md, g_col).save(os.path.join(img_dir, f"g{d}.png"))
             make_text_glyph(str(d), 9, 17, f_sm, g_col).save(os.path.join(img_dir, f"gs{d}.png"))
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 24, 20, f_md, c_hi, align="left").save(os.path.join(img_dir, f"w{idx}.png"))
+        helpers["save_multilang_weekdays"](img_dir, "w", 28, 20, f_md, c_hi, helpers["MULTILANG_DAYS_2"], align="left", include_extra=not aod)
         make_text_glyph("--", 24, 20, f_md, c_mid, align="left").save(os.path.join(img_dir, "bt0.png"))
         make_text_glyph("ON", 24, 20, f_md, g_col, align="left").save(os.path.join(img_dir, "bt1.png"))
 
@@ -848,9 +849,11 @@ def build_watch_09(helpers):
     w_str = "|".join(f"{i}:w{i}.png" for i in range(7))
     bt_str = "0:bt0.png|1:bt1.png"
 
-    xml_norm = f"""<?xml version="1.0" encoding="utf-16"?>
+    def make_norm_xml_09(title, lang):
+        wkl = helpers["get_lang_bitmap_list"]("w", lang)
+        return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
-  <Screen Title="RW6 09 Energy Star BIOS" Bitmap="preview.png">
+  <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="178" Y="199" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="0811" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="210" Y="199" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1011" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -858,7 +861,7 @@ def build_watch_09(helpers):
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="178" Y="225" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="210" Y="225" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="240" Y="225" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="290" Y="225" Width="24" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="290" Y="225" Width="28" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="226" Y="283" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{g_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="226" Y="309" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="0" Blanking="1" Value_Src="0821" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bpm" X="226" Y="335" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="0" Spacing="0" Blanking="1" Value_Src="0822" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -874,7 +877,7 @@ def build_watch_09(helpers):
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="146" Y="239" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="0811" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="176" Y="239" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1011" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="146" Y="269" Width="24" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="146" Y="269" Width="28" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="176" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="206" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="236" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -882,8 +885,7 @@ def build_watch_09(helpers):
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(xml_norm)
+    helpers["write_multilang_styles"](norm_dir, make_norm_xml_09, "RW6 09 Energy Star BIOS")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
         f.write(xml_aod)
 
@@ -961,8 +963,7 @@ def build_watch_10(helpers):
             make_text_glyph(str(d), 10, 20, f_md, c_hi).save(os.path.join(img_dir, f"n{d}.png"))
             make_text_glyph(str(d), 10, 20, f_md, c_grn).save(os.path.join(img_dir, f"g{d}.png"))
             make_text_glyph(str(d), 9, 17, f_sm, c_mid).save(os.path.join(img_dir, f"ms{d}.png"))
-        for idx, name in SPANISH_DAYS_2.items():
-            make_text_glyph(name, 24, 20, f_md, c_hi, align="left").save(os.path.join(img_dir, f"w{idx}.png"))
+        helpers["save_multilang_weekdays"](img_dir, "w", 28, 20, f_md, c_hi, helpers["MULTILANG_DAYS_2"], align="left", include_extra=not aod)
         make_text_glyph("OFFLINE", 76, 20, f_md, c_mid, align="left").save(os.path.join(img_dir, "bt0.png"))
         make_text_glyph("ONLINE", 76, 20, f_md, c_grn, align="left").save(os.path.join(img_dir, "bt1.png"))
 
@@ -1007,9 +1008,11 @@ def build_watch_10(helpers):
     w_str = "|".join(f"{i}:w{i}.png" for i in range(7))
     bt_str = "0:bt0.png|1:bt1.png"
 
-    xml_norm = f"""<?xml version="1.0" encoding="utf-16"?>
+    def make_norm_xml_10(title, lang):
+        wkl = helpers["get_lang_bitmap_list"]("w", lang)
+        return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
-  <Screen Title="RW6 10 AMI BIOS" Bitmap="preview.png">
+  <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="178" Y="211" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="0811" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="210" Y="211" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1011" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -1017,7 +1020,7 @@ def build_watch_10(helpers):
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="178" Y="237" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="210" Y="237" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="240" Y="237" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="290" Y="237" Width="24" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="290" Y="237" Width="28" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{wkl}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="198" Y="293" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{g_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="198" Y="319" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="0" Blanking="1" Value_Src="0821" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bpm" X="198" Y="345" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="0" Spacing="0" Blanking="1" Value_Src="0822" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -1033,7 +1036,7 @@ def build_watch_10(helpers):
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="104" Y="239" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="0811" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="134" Y="239" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1011" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="104" Y="269" Width="24" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="104" Y="269" Width="28" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="134" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="164" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="194" Y="269" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{n_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
@@ -1041,8 +1044,7 @@ def build_watch_10(helpers):
   </Screen>
 </FaceProject>"""
 
-    with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(xml_norm)
+    helpers["write_multilang_styles"](norm_dir, make_norm_xml_10, "RW6 10 AMI BIOS")
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
         f.write(xml_aod)
 
@@ -1077,8 +1079,11 @@ def build_watch_11(helpers):
         if aod:
             draw_centered_text(draw, (cx, 388), "T800", ImageFont.truetype(FONT_TERM, 30), "#7E848C")
         else:
-            cyb = load_cyberdyne_landscape(target_w=308)
-            img.alpha_composite(cyb, (cx - cyb.width // 2, 372))
+            cyb = load_cyberdyne_landscape(target_w=296)
+            img.alpha_composite(cyb, (cx - cyb.width // 2, 362))
+            # Awake-ONLY live Battery % directly below Cyberdyne Systems logo
+            f_bat = ImageFont.truetype(FONT_DIN_ALT, 23)
+            draw.text((232, 434), "%", fill="#D6DCE4", font=f_bat)
 
         img.save(os.path.join(img_dir, "bg.png"))
 
@@ -1086,6 +1091,10 @@ def build_watch_11(helpers):
         for d in range(10):
             make_text_glyph(str(d), 62, 58, f_time, time_col).save(os.path.join(img_dir, f"t{d}.png"))
         make_text_glyph(":", 24, 58, f_time, time_col).save(os.path.join(img_dir, "colon.png"))
+        if not aod:
+            f_bat = ImageFont.truetype(FONT_DIN_ALT, 23)
+            for d in range(10):
+                make_text_glyph(str(d), 14, 26, f_bat, "#FFFFFF").save(os.path.join(img_dir, f"b{d}.png"))
 
         # Preview (10:58 exact locked coordinates: X=74, 140, colon=204, 230, 296, Y=286)
         prev = img.copy()
@@ -1094,6 +1103,9 @@ def build_watch_11(helpers):
         prev.alpha_composite(Image.open(os.path.join(img_dir, "colon.png")), (204, 286))
         prev.alpha_composite(Image.open(os.path.join(img_dir, "t5.png")), (230, 286))
         prev.alpha_composite(Image.open(os.path.join(img_dir, "t8.png")), (296, 286))
+        if not aod:
+            for i, ch in enumerate("100"):
+                prev.alpha_composite(Image.open(os.path.join(img_dir, f"b{ch}.png")), (188 + i * 14, 434))
 
         prev_r = clip_rounded(prev, radius=SCREEN_RADIUS)
         prev_r.save(os.path.join(img_dir, "preview.png"))
@@ -1102,22 +1114,24 @@ def build_watch_11(helpers):
     prev_norm = gen_variant(norm_img, aod=False)
     prev_aod = gen_variant(aod_img, aod=True)
     t_str = "|".join(f"t{i}.png" for i in range(10))
+    b_str = "|".join(f"b{i}.png" for i in range(10))
 
-    def make_xml(title):
+    def make_xml(title, is_aod=False):
+        bat_w = "" if is_aod else f'\n    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="188" Y="434" Width="14" Height="26" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{b_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />'
         return f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
   <Screen Title="{title}" Bitmap="preview.png">
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="bg" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Bitmap="bg.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="74" Y="286" Width="62" Height="58" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="4" Blanking="0" Value_Src="0811" BitmapList="{t_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetImage" Shape="30" Name="colon" X="204" Y="286" Width="24" Height="58" Alpha="255" Visible_Src="0" Bitmap="colon.png" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="230" Y="286" Width="62" Height="58" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="4" Blanking="0" Value_Src="1011" BitmapList="{t_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="230" Y="286" Width="62" Height="58" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="4" Blanking="0" Value_Src="1011" BitmapList="{t_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />{bat_w}
   </Screen>
 </FaceProject>"""
 
     with open(os.path.join(norm_dir, "main.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 11 Terminator Cyberdyne"))
+        f.write(make_xml("RW6 11 Terminator Cyberdyne", False))
     with open(os.path.join(aod_dir, "aod.fprj"), "w", encoding="utf-16") as f:
-        f.write(make_xml("RW6 11 Terminator AOD"))
+        f.write(make_xml("RW6 11 Terminator AOD", True))
 
     compile_face(norm_dir, "main.fprj", "11_terminator_cyberdyne.face", "167220011")
     return prev_norm, prev_aod
@@ -1161,11 +1175,13 @@ def build_watch_12(helpers):
 
             draw.line([(46, 166), (W - 46, 166)], fill="#3A424C", width=2)
 
-            # Center Pill Tag: "TEST SUBJECT #  :  "
+            # Center Pill Tag: "TEST SUBJECT #  :  " — EXACT vertical centering on y_c = 213!
             draw.rounded_rectangle([46, 180, W - 46, 246], radius=32, fill="#000000", outline="#FFFFFF", width=3)
             f_pill_t = ImageFont.truetype(FONT_DIN_COND, 37)
-            draw.text((78, 195), "TEST SUBJECT #", fill="#FFFFFF", font=f_pill_t)
-            draw.text((299, 195), ":", fill="#FFFFFF", font=f_pill_t)
+            pill_lbl = make_text_glyph("TEST SUBJECT #", 184, 36, f_pill_t, "#FFFFFF", align="left")
+            pill_col = make_text_glyph(":", 12, 36, f_pill_t, "#FFFFFF", align="center")
+            img.alpha_composite(pill_lbl, (80, 195))
+            img.alpha_composite(pill_col, (297, 195))
 
             draw_centered_text(draw, (cx, 263), "DO NOT RELEASE  •  DO NOT CONTAMINATE", ImageFont.truetype(FONT_DIN_ALT, 12), "#8C96A2")
 
@@ -1177,7 +1193,8 @@ def build_watch_12(helpers):
             f_lbl = ImageFont.truetype(FONT_MENLO, 12)
             f_val = ImageFont.truetype(FONT_DIN_ALT, 18)
             draw.text((60, 290), "DATE", fill=p_blue, font=f_lbl)
-            draw.text((157, 287), "/", fill="#FFFFFF", font=f_val)
+            draw.text((126, 287), "/", fill="#FFFFFF", font=f_val)
+            draw.text((156, 287), "/", fill="#FFFFFF", font=f_val)
             draw.text((cx + 14, 290), "BATT", fill=p_orange, font=f_lbl)
             draw.text((cx + 98, 287), "%", fill="#FFFFFF", font=f_val)
             draw.text((60, 323), "STEP", fill=p_blue, font=f_lbl)
@@ -1223,10 +1240,8 @@ def build_watch_12(helpers):
             for d in range(10):
                 make_text_glyph(str(d), 15, 36, f_pill_t, "#FFFFFF").save(os.path.join(img_dir, f"p{d}.png"))
                 make_text_glyph(str(d), 10, 20, f_val, "#FFFFFF").save(os.path.join(img_dir, f"v{d}.png"))
-            for idx, name in SPANISH_DAYS_2.items():
-                make_text_glyph(name, 24, 20, f_val, "#FFFFFF", align="left").save(os.path.join(img_dir, f"w{idx}.png"))
 
-        # Preview (10:35 -> hr_10 + mn_11)
+        # Preview (10:35 -> hr_10 + mn_11, universal numeric date 14/11/2026)
         prev = img.copy()
         prev.alpha_composite(Image.open(os.path.join(img_dir, "hr_10.png")), (0, 0))
         prev.alpha_composite(Image.open(os.path.join(img_dir, "mn_11.png")), (0, 0))
@@ -1235,15 +1250,16 @@ def build_watch_12(helpers):
             prev.alpha_composite(Image.open(os.path.join(img_dir, "p0.png")), (282, 195))
             prev.alpha_composite(Image.open(os.path.join(img_dir, "p3.png")), (309, 195))
             prev.alpha_composite(Image.open(os.path.join(img_dir, "p5.png")), (324, 195))
-            prev.alpha_composite(Image.open(os.path.join(img_dir, "w5.png")), (106, 287))
             for i, ch in enumerate("14"):
-                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (135 + i * 10, 287))
+                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (104 + i * 10, 287))
             for i, ch in enumerate("11"):
-                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (165 + i * 10, 287))
+                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (134 + i * 10, 287))
+            for i, ch in enumerate("2026"):
+                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (164 + i * 10, 287))
             for i, ch in enumerate("100"):
                 prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (cx + 66 + i * 10, 287))
             for i, ch in enumerate("10485"):
-                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (106 + i * 10, 320))
+                prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (104 + i * 10, 320))
             for i, ch in enumerate("72"):
                 prev.alpha_composite(Image.open(os.path.join(img_dir, f"v{ch}.png")), (cx + 68 + i * 10, 320))
 
@@ -1256,7 +1272,6 @@ def build_watch_12(helpers):
 
     p_str = "|".join(f"p{i}.png" for i in range(10))
     v_str = "|".join(f"v{i}.png" for i in range(10))
-    w_str = "|".join(f"{i}:w{i}.png" for i in range(7))
 
     xml_norm = f"""<?xml version="1.0" encoding="utf-16"?>
 <FaceProject DeviceType="565">
@@ -1266,11 +1281,11 @@ def build_watch_12(helpers):
     <Widget p3:type="FaceWidgetImageList" Shape="31" Name="ring_mn" X="0" Y="0" Width="432" Height="514" Alpha="255" Visible_Src="0" Index_Src="1011" DefaultIndex="35" BitmapList="{mn_list_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="hour" X="267" Y="195" Width="15" Height="36" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="0811" BitmapList="{p_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="min" X="309" Y="195" Width="15" Height="36" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1011" BitmapList="{p_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetImageList" Shape="31" Name="week" X="106" Y="287" Width="24" Height="20" Alpha="255" Visible_Src="0" Index_Src="2012" DefaultIndex="5" BitmapList="{w_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="135" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="165" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="day" X="104" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1812" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="month" X="134" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="2" Alignment="0" Spacing="0" Blanking="0" Value_Src="1012" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="year" X="164" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="4" Alignment="0" Spacing="0" Blanking="0" Value_Src="0812" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bat" X="{cx + 66}" Y="287" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="2" Spacing="0" Blanking="1" Value_Src="0841" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
-    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="106" Y="320" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="0" Blanking="1" Value_Src="0821" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
+    <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="steps" X="104" Y="320" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="5" Alignment="0" Spacing="0" Blanking="1" Value_Src="0821" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
     <Widget p3:type="FaceWidgetDigitalNum" Shape="32" Name="bpm" X="{cx + 68}" Y="320" Width="10" Height="20" Alpha="255" Visible_Src="0" Digits="3" Alignment="0" Spacing="0" Blanking="1" Value_Src="0822" BitmapList="{v_str}" xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" />
   </Screen>
 </FaceProject>"""

@@ -2,18 +2,20 @@
 
 > **Target Smartwatch:** **Xiaomi Redmi Watch 6** (`DeviceType 565` · HyperOS)
 > **Native Screen Resolution:** **`432 × 514 px`** (AMOLED · Exact `101 px` Corner Radius)
+> **Multi-Language Support (`ES / EN / FR / JP / CN`):** Watch faces with weekdays (`#01`–`#06`, `#09`, `#10`) embed **5 selectable on-watch language styles** (long-press watch face → **Edit** → switch between **Español, English, Français, 日本語, 中文**); `#07`, `#08`, `#11`, `#12` use 100% universal numeric layouts.
 > **Included Binaries:** **12 independent `.face` watch faces**, each with **Normal Mode + Always On Display (AOD)** and unique Watchface IDs (`167220001` – `167220012`) so all 12 can be installed simultaneously without overwriting each other or any stock/other custom faces.
 
 [![Latest Release](https://img.shields.io/github/v/release/christiancabrero/redmi-watch-6-watchfaces-pack?style=for-the-badge&logo=github&label=Download%20All%2012%20Faces%20.ZIP)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
 ![Device](https://img.shields.io/badge/Device-Xiaomi%20Redmi%20Watch%206-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)
 ![Resolution](https://img.shields.io/badge/Resolution-432%20%C3%97%20514%20px-1F6FEB?style=for-the-badge)
+![Languages](https://img.shields.io/badge/Multi--Language-ES%20%7C%20EN%20%7C%20FR%20%7C%20JP%20%7C%20CN-8957E5?style=for-the-badge)
 ![AOD](https://img.shields.io/badge/Always%20On%20Display-12%2F12%20Included-238636?style=for-the-badge)
 
 ![Xiaomi Redmi Watch 6 — 12 Custom Watch Faces Pack](screenshots/hero_showcase.png)
 
 ### Quick Navigation / Navegación Rápida
 
-- **Download Complete 12-Face Pack (`.zip`):** [Latest GitHub Release (`v2.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
+- **Download Complete 12-Face Pack (`.zip`):** [Latest GitHub Release (`v2.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest)
 - **Visual Catalog & File Legends:** [Pack 1 (`#01`–`#06`)](#pack-1--watch-faces-0106) · [Pack 2 (`#07`–`#12`)](#pack-2--watch-faces-0712)
 - **Installation Guides:** [🇪🇸 Español](#instalación-es) · [🇬🇧 English](#installation-en) · [🇫🇷 Français](#installation-fr) · [🇯🇵 日本語](#インストール手順-jp) · [🇨🇳 中文](#安装指南-cn)
 - **Source & Recompilation:** [Build from Source](#build-from-source)
@@ -44,8 +46,8 @@ All 12 binaries are stored inside [`build/`](build/) and bundled together in the
 
 - **Compiled File:** [`build/01_analog_luminous.face`](build/01_analog_luminous.face)
 - **Watchface ID:** `167220001` · **Resolution:** `432 × 514 px` (`DeviceType 565`)
-- **Dial & Geometry:** True symmetric circular analog dial centered on the AMOLED screen, with 60 circular minute ticks, a luminous green inverted triangle at **12**, luminous horizontal pill markers at **3, 6, and 9**, and bold luminous green Arabic numerals (**1, 2, 4, 5, 7, 8, 10, 11**).
-- **Symmetric Sub-Dials:** Top battery circle (`0–100%`) with **green `%`** that automatically turns **red `%` below `10%`** (`0–9%`), mirroring the bottom Spanish weekday + day circle.
+- **Dial & Geometry:** True symmetric circular analog dial centered on the AMOLED screen, with 60 circular minute ticks, a luminous green **rounded-corner** inverted triangle at **12**, luminous horizontal pill markers at **3, 6, and 9**, and bold luminous green Arabic numerals (**1, 2, 4, 5, 7, 8, 10, 11**).
+- **Symmetric Sub-Dials & Multi-Language:** Top battery circle (`0–100%`) with **green `%`** that automatically turns **red `%` below `10%`** (`0–9%`), mirroring the bottom weekday + day circle (**5 on-watch selectable languages: ES / EN / FR / JP / CN**).
 - **Hands & AOD Behavior:** Moving hour, minute, and red sweep second hands in Normal Mode; **pure black AMOLED AOD removes the second hand** while preserving hour/minute hands and live circles.
 
 ---
@@ -121,7 +123,7 @@ All 12 binaries are stored inside [`build/`](build/) and bundled together in the
 - **Watchface ID:** `167220007` · **Resolution:** `432 × 514 px` (`DeviceType 565`)
 - **Design:** Audi TT instrument-cluster tachometer with 60 uniform perimeter ticks hugging the `R = 101 px` screen edge, right-side glowing redline (`3`–`5`), and mirror-symmetric slanted Audi numerals (`1`–`12`).
 - **Hands & Instrument Cluster:** Luminous **red hour & minute needles** + crisp **white sweep second hand** in Normal Mode (omitted in AOD), topped by the iconic black/chrome Audi TT center hub cap.
-- **Lower Dash Readout:** Metallic slanted **`TT`** emblem above live **`0–100%` battery** and live **`dd-mm-yyyy` date** inside the instrument LCD frame.
+- **Instrument Dash Readouts:** Separate upper Audi dash pill displaying live **`0–100%` battery** above the hub, paired with the metallic slanted **`TT`** emblem and compact lower dash pill displaying live **`dd-mm-yyyy` date** (100% universal numeric layout).
 
 ---
 
@@ -169,7 +171,7 @@ All 12 binaries are stored inside [`build/`](build/) and bundled together in the
 - **Watchface ID:** `167220011` · **Resolution:** `432 × 514 px` (`DeviceType 565`)
 - **Design:** Pure `#000000` AMOLED black watch face set in the authentic **`Terminator Real NFI`** typeface, with live `HH:MM` digits **locked to the exact same `(X, Y)` coordinates** across AOD and Normal transitions.
 - **AOD Mode (Sleep):** Reveals **only the attenuated right mechanical half** of the T-800 endoskeleton with its glowing red cybernetic eye + dimmed `HH:MM` + **`T800`** directly below.
-- **Normal Mode (Awake):** Snaps to the **full half-human / half-T-800 portrait** in crisp white + glowing red eye while revealing the official **Cyberdyne Systems** logo adapted in landscape format (red triangle left, left-justified `CYBERDYNE / SYSTEMS` right) below the unchanged time digits.
+- **Normal Mode (Awake):** Snaps to the **full half-human / half-T-800 portrait** in crisp white + glowing red eye while revealing the official **Cyberdyne Systems** logo adapted in landscape format (red triangle left, left-justified `CYBERDYNE / SYSTEMS` right) plus live **`0–100%` battery** centered cleanly underneath (awake only).
 
 ---
 
@@ -181,7 +183,7 @@ All 12 binaries are stored inside [`build/`](build/) and bundled together in the
 - **Watchface ID:** `167220012` · **Resolution:** `432 × 514 px` (`DeviceType 565`)
 - **Dual Rhomboid Perimeter Progress Rings:** Two adjacent polygonal **rhomboid-segment rings** hug the exact `R = 101 px` Redmi Watch 6 screen contour clockwise from 12 o'clock in both Normal and AOD — outer **Portal Blue (`#00A8FF`)** tracking **Hours** and inner **Portal Orange (`#FF7A00`)** tracking **Minutes**.
 - **AOD Mode (Sleep):** Both live rhomboid perimeter rings framing the official horizontal **Aperture Laboratories** logo in attenuated white centered on pure `#000000` AMOLED black.
-- **Normal Mode (Awake):** Keeps both live perimeter rings and reveals the **Aperture Specimen Label ("Etiquetado")** interface: centered HD **Aperture Laboratories** logo with Portal Blue 8-blade shutter, **`TEST SUBJECT #HH:MM`** live clock pill, live lab telemetry (`DATE`, `BATT`, `STEP`, `PULSE`), white-on-black barcode, and **`PROPERTY OF APERTURE LABORATORIES`**.
+- **Normal Mode (Awake):** Keeps both live perimeter rings and reveals the **Aperture Specimen Label ("Etiquetado")** interface: centered HD **Aperture Laboratories** logo with Portal Blue 8-blade shutter, perfectly baseline-aligned **`TEST SUBJECT #HH:MM`** live clock pill, universal numeric lab telemetry (`DATE DD/MM/YYYY`, `BATT`, `STEP`, `PULSE`), white-on-black barcode, and **`PROPERTY OF APERTURE LABORATORIES`**.
 
 ---
 
@@ -191,7 +193,7 @@ Compatible exclusivamente con **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)*
 
 ### Opción recomendada — Gadgetbridge (Android)
 
-1. Descarga el pack completo desde [Releases (`v2.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) y descomprime el `.zip`, o descarga individualmente cualquier archivo `.face` desde la carpeta [`build/`](build/).
+1. Descarga el pack completo desde [Releases (`v2.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) y descomprime el `.zip`, o descarga individualmente cualquier archivo `.face` desde la carpeta [`build/`](build/).
 2. Abre **Gadgetbridge** en tu teléfono Android (con tu **Xiaomi Redmi Watch 6** emparejado).
 3. Busca el archivo `.face` en tu gestor de archivos y ábrelo con **Gadgetbridge** (o pulsa el menú del reloj en Gadgetbridge → **Instalar / Firmware & Esferas** → selecciona el `.face`).
 4. Confirma la transferencia y espera unos segundos hasta que la esfera aparezca instalada en el reloj.
@@ -210,7 +212,7 @@ Built exclusively for **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**.
 
 ### Recommended Method — Gadgetbridge (Android)
 
-1. Download the full 12-face pack from [Releases (`v2.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) and extract the `.zip`, or download any individual `.face` binary from [`build/`](build/).
+1. Download the full 12-face pack from [Releases (`v2.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) and extract the `.zip`, or download any individual `.face` binary from [`build/`](build/).
 2. Open **Gadgetbridge** on your Android phone with your **Xiaomi Redmi Watch 6** paired.
 3. Tap the `.face` file in your file manager and choose **Open with Gadgetbridge** (or open your watch's menu inside Gadgetbridge → **Install** → pick the `.face` file).
 4. Confirm installation and wait a few seconds for the transfer to complete.
@@ -228,7 +230,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### Méthode recommandée — Gadgetbridge (Android)
 
-1. Téléchargez le pack complet depuis [Releases (`v2.0.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) et décompressez le `.zip`, ou téléchargez individuellement un fichier `.face` dans [`build/`](build/).
+1. Téléchargez le pack complet depuis [Releases (`v2.1.0`)](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) et décompressez le `.zip`, ou téléchargez individuellement un fichier `.face` dans [`build/`](build/).
 2. Ouvrez **Gadgetbridge** sur votre smartphone Android (avec votre **Xiaomi Redmi Watch 6** appairée).
 3. Ouvrez le fichier `.face` depuis votre gestionnaire de fichiers avec **Gadgetbridge** (ou menu de la montre → **Installer** → sélectionnez le fichier `.face`).
 4. Confirmez le transfert et patientez quelques secondes.
@@ -246,7 +248,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### 推奨方法 — Gadgetbridge（Android）
 
-1. [Releases（`v2.0.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) から `.zip` パックをダウンロードして解凍するか、[`build/`](build/) フォルダから好みの `.face` ファイルを個別にダウンロードします。
+1. [Releases（`v2.1.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) から `.zip` パックをダウンロードして解凍するか、[`build/`](build/) フォルダから好みの `.face` ファイルを個別にダウンロードします。
 2. **Xiaomi Redmi Watch 6** とペアリング済みの Android スマホで **Gadgetbridge** を起動します。
 3. ファイルマネージャーから `.face` ファイルをタップし **Gadgetbridge** で開く（または Gadgetbridge 内の時計メニュー → **インストール** から `.face` を選択）して転送を実行します。
 4. 数秒待つとウォッチに反映されます。
@@ -264,7 +266,7 @@ Conçu exclusivement pour la **Xiaomi Redmi Watch 6 (`432 × 514 px`, HyperOS)**
 
 ### 推荐方式 — Gadgetbridge（Android）
 
-1. 前往 [Releases（`v2.0.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) 下载完整 `.zip` 表盘包并解压，或在 [`build/`](build/) 目录中单独下载任意 `.face` 文件。
+1. 前往 [Releases（`v2.1.0`）](https://github.com/christiancabrero/redmi-watch-6-watchfaces-pack/releases/latest) 下载完整 `.zip` 表盘包并解压，或在 [`build/`](build/) 目录中单独下载任意 `.face` 文件。
 2. 在已配对 **Xiaomi Redmi Watch 6** 的 Android 手机上打开 **Gadgetbridge**。
 3. 在文件管理器中点击 `.face` 文件并选择使用 **Gadgetbridge** 打开（或在 Gadgetbridge 设备菜单中选择 **安装** 并选取 `.face` 文件）。
 4. 确认传输并等待几秒钟即可自动同步至手表。
